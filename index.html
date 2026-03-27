@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(135deg,#0f2027,#2c5364);
+    color: white;
+}
+
+.banner {
+    background: linear-gradient(135deg,#00c6ff,#0072ff);
+    padding: 20px;
+    text-align:center;
+}
+
+.card {
+    background:white;
+    color:black;
+    margin:10px;
+    padding:10px;
+    border-radius:10px;
+}
+
+button { padding:6px; margin:3px; }
+.present { background:green; color:white; }
+.absent { background:red; color:white; }
+
+#mainApp { display:none; }
+</style>
+</head>
+
+<body>
+
+<div class="banner">
+<h1>Cybersecurity Class 2026</h1>
+<p>Attendance Per Course</p>
+</div>
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+<h3>Login</h3>
+<input id="user" placeholder="Username"><br>
+<input id="pass" type="password" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+</div>
+
+<div id="mainApp">
+
+<div class="card">
+<h3 id="date"></h3>
+
+<!-- SELECT PROGRAM -->
+<select id="program">
+<option>Introduction to Cybersecurity</option>
+<option>Proficiency in ICT</option>
+<option>Computer Programming</option>
+<option>Communication Skills</option>
+<option>Numeracy Skills</option>
+<option>Computer Hardware</option>
+<option>Discrete Maths</option>
+</select>
+
+<input id="search" placeholder="Search..." onkeyup="searchStudent()">
+
+<button onclick="saveAttendance()">Save Attendance</button>
+<button onclick="viewHistory()">View Today</button>
+
+<h3 id="stats"></h3>
+</div>
+
+<!-- ADD STUDENT -->
+<div class="card" id="adminPanel" style="display:none;">
+<h3>Add Student</h3>
+<input id="newID" placeholder="ID">
+<input id="newName" placeholder="Name">
+<input id="newPhone" placeholder="Phone">
+<button onclick="addStudent()">Add</button>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+<table border="1" width="100%" id="table">
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+function saveStudents(){
+localStorage.setItem("students",JSON.stringify(students));
+}
+
+// LOGIN
+function login(){
+if(user.value==="admin" && pass.value==="admin123"){
+adminPanel.style.display="block";
+}
+else if(user.value==="classrep" && pass.value==="1234"){
+}
+else return alert("Wrong login");
+
+loginBox.style.display="none";
+mainApp.style.display="block";
+loadTable();
+}
+
+// DATE
+date.innerHTML = new Date().toDateString();
+
+// LOAD TABLE
+function loadTable(){
+let tbody=document.querySelector("#table tbody");
+tbody.innerHTML="";
+
+students.forEach(s=>{
+let row=tbody.insertRow();
+
+row.insertCell(0).innerHTML=s.id;
+row.insertCell(1).innerHTML=s.name;
+row.insertCell(2).innerHTML=s.phone || "-";
+
+// STATUS
+let btn=document.createElement("button");
+btn.innerHTML="Absent";
+btn.className="absent";
+
+btn.onclick=()=>{
+btn.innerHTML = btn.innerHTML==="Absent"?"Present":"Absent";
+btn.className = btn.innerHTML==="Present"?"present":"absent";
+calculateStats();
+};
+
+row.insertCell(3).appendChild(btn);
+
+});
+
+calculateStats();
+}
+
+// ADD STUDENT
+function addStudent(){
+if(!newID.value || !newName.value) return alert("Fill fields");
+
+students.push({
+id:newID.value,
+name:newName.value,
+phone:newPhone.value
+});
+
+saveStudents();
+loadTable();
+
+newID.value=""; newName.value=""; newPhone.value="";
+}
+
+// SEARCH
+function searchStudent(){
+let val=search.value.toLowerCase();
+document.querySelectorAll("#table tbody tr").forEach(r=>{
+r.style.display=r.innerText.toLowerCase().includes(val)?"":"none";
+});
+}
+
+// SAVE ATTENDANCE PER PROGRAM
+function saveAttendance(){
+let dateKey = new Date().toDateString();
+let prog = program.value;
+
+let data=[];
+
+document.querySelectorAll("#table tbody tr").forEach(r=>{
+data.push({
+id:r.cells[0].innerText,
+name:r.cells[1].innerText,
+status:r.cells[3].innerText
+});
+});
+
+let key = dateKey + "_" + prog;
+
+localStorage.setItem(key, JSON.stringify(data));
+
+alert("Saved for " + prog);
+}
+
+// VIEW HISTORY
+function viewHistory(){
+let key = new Date().toDateString() + "_" + program.value;
+
+let data = JSON.parse(localStorage.getItem(key));
+
+if(!data) return alert("No record");
+
+let text = data.map(s=>s.name+" - "+s.status).join("\n");
+
+alert(text);
+}
+
+// STATS
+function calculateStats(){
+let total=students.length;
+let present=document.querySelectorAll(".present").length;
+let percent= total? Math.round((present/total)*100):0;
+
+stats.innerText=`Present: ${present}/${total} (${percent}%)`;
+}
+
+</script>
+
+</body>
+</html>
